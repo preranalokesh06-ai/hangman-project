@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hangman Word Game - BST</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(160deg, #141c36, #22305c);
+    color: #fff; display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 860px; padding: 24px; }
+  header { text-align: center; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 46px; letter-spacing: 6px; color: #ffd250; }
+  .sub { color: #64dcf0; margin-top: 4px; }
+  .card {
+    background: rgba(255,255,255,0.07); border-radius: 16px;
+    padding: 24px; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  }
+  .menu { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  button {
+    font: inherit; font-weight: 600; color: #fff; cursor: pointer;
+    background: #3465a4; border: 2px solid rgba(255,255,255,0.8);
+    border-radius: 12px; padding: 12px 20px;
+  }
+  button:hover { filter: brightness(1.15); }
+  .menu button { width: 240px; font-size: 18px; }
+  .back { margin-bottom: 16px; }
+  .footer { text-align: center; color: #aab4c8; margin-top: 18px; }
+  .game { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+  .left { flex: 1; min-width: 280px; }
+  .hint { color: #64dcf0; font-size: 20px; }
+  .word { font-family: Consolas, monospace; font-size: 40px; font-weight: bold;
+          letter-spacing: 4px; margin: 18px 0; white-space: nowrap; }
+  .info { font-size: 18px; margin: 6px 0; }
+  .lives { color: #ff6b6b; }
+  .msg { font-size: 20px; font-weight: 600; min-height: 30px; margin-top: 10px; }
+  svg line, svg circle { stroke-linecap: round; }
+  .letters { display: grid; grid-template-columns: repeat(13, 1fr); gap: 8px; margin-top: 20px; }
+  .letters button { padding: 10px 0; font-size: 18px; }
+  .letters button.right { background: #2ea043; }
+  .letters button.wrong { background: #c83737; }
+  .letters button:disabled { cursor: default; filter: none; }
+  .result { text-align: center; margin-top: 12px; }
+  .result h2 { font-size: 40px; margin: 6px 0; }
+  .won { color: #3fd16a; } .lost { color: #ff5c5c; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+  th { color: #64dcf0; }
+  .form { display: flex; flex-direction: column; gap: 12px; max-width: 420px; margin: 0 auto; }
+  input { font: inherit; padding: 10px 12px; border-radius: 10px; border: none; }
+  label { font-weight: 600; }
+  .ok { color: #3fd16a; } .bad { color: #ff6b6b; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>HANGMAN GAME</h1>
+    <div class="sub">Front end: HTML, CSS, JavaScript &nbsp;|&nbsp; Back end: C with Binary Search Tree</div>
+  </header>
+
+  <!-- ============ MAIN MENU ============ -->
+  <section id="menu" class="screen card">
+    <div class="menu">
+      <button onclick="newGame()">Play Game</button>
+      <button onclick="showScreen('add')">Add New Word</button>
+      <button onclick="showScreen('search')">Search a Word</button>
+      <button onclick="showWords()">View All Words</button>
+    </div>
+    <div class="footer" id="stats"></div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <section id="game" class="screen card" hidden>
+    <button class="back" onclick="showScreen('menu')">&lt; Menu</button>
+    <div class="game">
+      <div class="left">
+        <div class="hint" id="hint"></div>
+        <div class="word" id="word"></div>
+        <div class="info">Lives left: <span class="lives" id="lives"></span></div>
+        <div class="info">Letters tried: <span id="tried"></span></div>
+        <div class="msg" id="msg"></div>
+      </div>
+      <!-- Hangman drawing: one part appears for every wrong guess -->
+      <svg width="220" height="260" viewBox="0 0 220 260">
+        <g stroke="#ffd250" stroke-width="6">
+          <line x1="10" y1="250" x2="200" y2="250"/>
+          <line x1="50" y1="250" x2="50" y2="10"/>
+          <line x1="50" y1="10" x2="150" y2="10"/>
+          <line x1="150" y1="10" x2="150" y2="40"/>
+        </g>
+        <g stroke="#fff" stroke-width="5" fill="none">
+          <circle id="part1" cx="150" cy="65" r="25"/>
+          <line id="part2" x1="150" y1="90" x2="150" y2="170"/>
+          <line id="part3" x1="150" y1="110" x2="115" y2="145"/>
+          <line id="part4" x1="150" y1="110" x2="185" y2="145"/>
+          <line id="part5" x1="150" y1="170" x2="120" y2="220"/>
+          <line id="part6" x1="150" y1="170" x2="180" y2="220"/>
+        </g>
+      </svg>
+    </div>
+    <div class="letters" id="letters"></div>
+    <div class="result" id="result" hidden>
+      <h2 id="resultTitle"></h2>
+      <div class="info" id="resultWord"></div>
+      <div class="info" id="resultScore"></div>
+      <button onclick="newGame()">Play Again</button>
+    </div>
+  </section>
+
+  <!-- ============ WORD LIST ============ -->
+  <section id="words" class="screen card" hidden>
+    <button class="back" onclick="showScreen('menu')">&lt; Menu</button>
+    <h3 class="hint">Dictionary (Inorder traversal of BST: A to Z)</h3>
+    <table>
+      <thead><tr><th>No.</th><th>Word</th><th>Hint</th></tr></thead>
+      <tbody id="wordTable"></tbody>
+    </table>
+  </section>
+
+  <!-- ============ ADD WORD ============ -->
+  <section id="add" class="screen card" hidden>
+    <button class="back" onclick="showScreen('menu')">&lt; Menu</button>
+    <div class="form">
+      <h3 class="hint">Add a New Word to the BST</h3>
+      <label for="newWord">New word</label>
+      <input id="newWord" maxlength="29" placeholder="e.g. MOON">
+      <label for="newHint">Hint</label>
+      <input id="newHint" maxlength="59" placeholder="e.g. Earth's natural satellite">
+      <button onclick="addWord()">Add Word</button>
+      <div class="msg" id="addMsg"></div>
+    </div>
+  </section>
+
+  <!-- ============ SEARCH WORD ============ -->
+  <section id="search" class="screen card" hidden>
+    <button class="back" onclick="showScreen('menu')">&lt; Menu</button>
+    <div class="form">
+      <h3 class="hint">Search a Word in the BST</h3>
+      <label for="searchWord">Word</label>
+      <input id="searchWord" maxlength="29" placeholder="e.g. TIGER">
+      <button onclick="searchWord()">Search</button>
+      <div class="msg" id="searchMsg"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  let state = { status: "none" };
+
+  /* Calls the C back end and returns its JSON answer */
+  async function callBackend(path) {
+    const response = await fetch(path);
+    return response.json();
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach(s => s.hidden = (s.id !== id));
+    if (id === "menu") loadStats();
+  }
+
+  async function loadStats() {
+    const s = await callBackend("api/stats");
+    document.getElementById("stats").textContent =
+      "Words in dictionary: " + s.count + "   |   Wins: " + s.wins + "   |   Losses: " + s.losses;
+  }
+
+  /* Make the A to Z buttons once */
+  const lettersBox = document.getElementById("letters");
+  for (let i = 0; i < 26; i++) {
+    const letter = String.fromCharCode(65 + i);
+    const b = document.createElement("button");
+    b.textContent = letter;
+    b.id = "key" + letter;
+    b.onclick = () => guess(letter);
+    lettersBox.appendChild(b);
+  }
+
+  async function newGame() {
+    state = await callBackend("api/new");
+    document.getElementById("msg").textContent = "";
+    showScreen("game");
+    drawGame();
+  }
+
+  async function guess(letter) {
+    if (state.status !== "playing") return;
+    if (state.tried.includes(letter)) {
+      setMessage("msg", "You already tried '" + letter + "'.", "");
+      return;
+    }
+    state = await callBackend("api/guess?l=" + letter);
+    if (state.shown.includes(letter)) setMessage("msg", "Yes! '" + letter + "' is in the word.", "ok");
+    else setMessage("msg", "Sorry, '" + letter + "' is not in the word.", "bad");
+    drawGame();
+  }
+
+  /* Letters can also be typed on the keyboard */
+  document.addEventListener("keydown", e => {
+    if (!document.getElementById("game").hidden && /^[a-z]$/i.test(e.key))
+      guess(e.key.toUpperCase());
+  });
+
+  function drawGame() {
+    document.getElementById("hint").textContent = "Hint: " + state.hint;
+    document.getElementById("word").textContent = state.shown.split("").join(" ");
+    document.getElementById("lives").textContent = "❤ ".repeat(state.maxLives - state.wrong) || "0";
+    document.getElementById("tried").textContent = state.tried || "-";
+
+    for (let p = 1; p <= 6; p++)
+      document.getElementById("part" + p).style.display = state.wrong >= p ? "" : "none";
+
+    for (let i = 0; i < 26; i++) {
+      const letter = String.fromCharCode(65 + i);
+      const b = document.getElementById("key" + letter);
+      b.className = "";
+      b.disabled = state.status !== "playing";
+      if (state.tried.includes(letter)) {
+        b.className = state.shown.includes(letter) ? "right" : "wrong";
+        b.disabled = true;
+      }
+    }
+
+    const over = state.status === "won" || state.status === "lost";
+    document.getElementById("result").hidden = !over;
+    if (over) {
+      const title = document.getElementById("resultTitle");
+      title.textContent = state.status === "won" ? "YOU WON!" : "GAME OVER!";
+      title.className = state.status;
+      document.getElementById("resultWord").textContent = "The word was: " + state.word;
+      document.getElementById("resultScore").textContent =
+        "Wins: " + state.wins + "   |   Losses: " + state.losses;
+      document.getElementById("msg").textContent = "";
+    }
+  }
+
+  async function showWords() {
+    const list = await callBackend("api/words");
+    const table = document.getElementById("wordTable");
+    table.innerHTML = "";
+    list.forEach((w, i) => {
+      const row = table.insertRow();
+      row.insertCell().textContent = i + 1;
+      row.insertCell().textContent = w.word;
+      row.insertCell().textContent = w.hint;
+    });
+    showScreen("words");
+  }
+
+  async function addWord() {
+    const word = document.getElementById("newWord").value.trim();
+    const hint = document.getElementById("newHint").value.trim();
+    const r = await callBackend("api/add?w=" + encodeURIComponent(word) + "&h=" + encodeURIComponent(hint));
+    setMessage("addMsg", r.message, r.ok ? "ok" : "bad");
+    if (r.ok) {
+      document.getElementById("newWord").value = "";
+      document.getElementById("newHint").value = "";
+    }
+  }
+
+  async function searchWord() {
+    const word = document.getElementById("searchWord").value.trim();
+    const r = await callBackend("api/search?w=" + encodeURIComponent(word));
+    if (r.found) setMessage("searchMsg", "Found! " + r.word + " → Hint: " + r.hint, "ok");
+    else setMessage("searchMsg", "'" + word.toUpperCase() + "' is not in the dictionary.", "bad");
+  }
+
+  function setMessage(id, text, kind) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = "msg " + kind;
+  }
+
+  showScreen("menu");
+</script>
+</body>
+</html>
